@@ -7,6 +7,7 @@ import { Scorecard } from "@/components/Scorecard";
 import { IncomeChart } from "@/components/IncomeChart";
 import { PeersPanel } from "@/components/PeersPanel";
 import { AnalystCard, OwnershipCard, CalendarCard } from "@/components/AnalystCard";
+import { MetricLabel } from "@/components/MetricLabel";
 
 export const dynamic = "force-dynamic";
 
@@ -70,20 +71,20 @@ export default async function StockPage({ params }: { params: Promise<{ ticker: 
               <span className="text-xs text-neutral-500">Lo Kheng Hong: honest + profitable, then deep value.</span>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Tile label="Market cap"     value={formatIDR(fundamentals.marketCap)} />
-              <Tile label="P/E (trailing)" value={fundamentals.trailingPE != null ? fundamentals.trailingPE.toFixed(2) : "—"}
+              <Tile label="Market cap" value={formatIDR(fundamentals.marketCap)} />
+              <Tile infoId="pe" label="P/E (trailing)" value={fundamentals.trailingPE != null ? fundamentals.trailingPE.toFixed(2) : "—"}
                     tone={fundamentals.trailingPE != null ? (fundamentals.trailingPE > 0 && fundamentals.trailingPE < 25 ? "good" : "warn") : undefined} />
-              <Tile label="Forward P/E"    value={fundamentals.forwardPE != null ? fundamentals.forwardPE.toFixed(2) : "—"} />
-              <Tile label="ROE"            value={formatPct(fundamentals.returnOnEquity)}
+              <Tile infoId="forwardPE" label="Forward P/E" value={fundamentals.forwardPE != null ? fundamentals.forwardPE.toFixed(2) : "—"} />
+              <Tile infoId="roe" label="ROE" value={formatPct(fundamentals.returnOnEquity)}
                     tone={fundamentals.returnOnEquity != null ? (fundamentals.returnOnEquity >= 0.15 ? "good" : fundamentals.returnOnEquity >= 0.08 ? "warn" : "bad") : undefined} />
-              <Tile label="Profit margin"  value={formatPct(fundamentals.profitMargin)}
+              <Tile infoId="margin" label="Profit margin" value={formatPct(fundamentals.profitMargin)}
                     tone={fundamentals.profitMargin != null ? (fundamentals.profitMargin >= 0.1 ? "good" : fundamentals.profitMargin > 0 ? "warn" : "bad") : undefined} />
-              <Tile label="Dividend yield" value={formatPct(fundamentals.dividendYield, 2)} sub={fundamentals.payoutRatio != null ? `Payout ${formatPct(fundamentals.payoutRatio)}` : undefined}
+              <Tile infoId="div" label="Dividend yield" value={formatPct(fundamentals.dividendYield, 2)} sub={fundamentals.payoutRatio != null ? `Payout ${formatPct(fundamentals.payoutRatio)}` : undefined}
                     tone={fundamentals.dividendYield != null && fundamentals.dividendYield > 0 ? "good" : undefined} />
               <Tile label="EPS (trailing)" value={fundamentals.eps != null ? fundamentals.eps.toFixed(2) : "—"} />
-              <Tile label="Revenue growth (YoY)" value={formatPct(fundamentals.revenueGrowth)}
+              <Tile infoId="revGrowth" label="Revenue growth (YoY)" value={formatPct(fundamentals.revenueGrowth)}
                     tone={fundamentals.revenueGrowth != null ? (fundamentals.revenueGrowth > 0 ? "good" : "bad") : undefined} />
-              <Tile label="Earnings growth (YoY)" value={formatPct(fundamentals.earningsGrowth)}
+              <Tile infoId="earnGrowth" label="Earnings growth (YoY)" value={formatPct(fundamentals.earningsGrowth)}
                     tone={fundamentals.earningsGrowth != null ? (fundamentals.earningsGrowth > 0 ? "good" : "bad") : undefined} />
             </div>
 
@@ -155,11 +156,13 @@ function Card({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Tile({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "warn" | "bad" }) {
+function Tile({ label, value, sub, tone, infoId }: { label: string; value: string; sub?: string; tone?: "good" | "warn" | "bad"; infoId?: string }) {
   const color = tone === "good" ? "text-emerald-300" : tone === "warn" ? "text-amber-300" : tone === "bad" ? "text-rose-300" : "text-neutral-100";
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-3">
-      <div className="text-xs text-neutral-500">{label}</div>
+      <div className="text-xs text-neutral-500">
+        {infoId ? <MetricLabel id={infoId} label={label} /> : label}
+      </div>
       <div className={`mt-1 text-lg font-semibold ${color}`}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-neutral-500">{sub}</div>}
     </div>

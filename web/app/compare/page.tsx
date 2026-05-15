@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { MetricLabel } from "@/components/MetricLabel";
 
 type Bundle = {
   quote?: { symbol: string; name: string; price: number; changePct: number; fiftyTwoWeekHigh: number; fiftyTwoWeekLow: number };
@@ -15,17 +16,17 @@ type Bundle = {
   verdict?: { tier: "healthy" | "watch" | "avoid" | "unknown"; score: number; max: number };
 };
 
-const METRICS: Array<{ key: string; label: string; better: "high" | "low"; fmt: (b: Bundle) => { str: string; raw: number | null } }> = [
-  { key: "verdict",       label: "Scorecard",       better: "high", fmt: (b) => ({ str: b.verdict ? `${b.verdict.tier} (${b.verdict.score}/${b.verdict.max})` : "—", raw: b.verdict?.score ?? null }) },
-  { key: "pe",            label: "P/E (trailing)",  better: "low",  fmt: (b) => ({ str: b.fundamentals?.trailingPE != null ? b.fundamentals.trailingPE.toFixed(2) : "—", raw: b.fundamentals?.trailingPE ?? null }) },
-  { key: "fwd_pe",        label: "Forward P/E",     better: "low",  fmt: (b) => ({ str: b.fundamentals?.forwardPE != null ? b.fundamentals.forwardPE.toFixed(2) : "—", raw: b.fundamentals?.forwardPE ?? null }) },
-  { key: "roe",           label: "ROE",             better: "high", fmt: (b) => ({ str: b.fundamentals?.returnOnEquity != null ? (b.fundamentals.returnOnEquity * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.returnOnEquity ?? null }) },
-  { key: "margin",        label: "Profit margin",   better: "high", fmt: (b) => ({ str: b.fundamentals?.profitMargin != null ? (b.fundamentals.profitMargin * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.profitMargin ?? null }) },
-  { key: "div",           label: "Dividend yield",  better: "high", fmt: (b) => ({ str: b.fundamentals?.dividendYield != null && b.fundamentals.dividendYield > 0 ? (b.fundamentals.dividendYield * 100).toFixed(2) + "%" : "—", raw: b.fundamentals?.dividendYield ?? null }) },
-  { key: "payout",        label: "Payout ratio",    better: "low",  fmt: (b) => ({ str: b.fundamentals?.payoutRatio != null ? (b.fundamentals.payoutRatio * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.payoutRatio ?? null }) },
-  { key: "rev_growth",    label: "Revenue growth",  better: "high", fmt: (b) => ({ str: b.fundamentals?.revenueGrowth != null ? (b.fundamentals.revenueGrowth * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.revenueGrowth ?? null }) },
-  { key: "earn_growth",   label: "Earnings growth", better: "high", fmt: (b) => ({ str: b.fundamentals?.earningsGrowth != null ? (b.fundamentals.earningsGrowth * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.earningsGrowth ?? null }) },
-  { key: "upside",        label: "Analyst upside",  better: "high", fmt: (b) => {
+const METRICS: Array<{ key: string; label: string; infoId: string; better: "high" | "low"; fmt: (b: Bundle) => { str: string; raw: number | null } }> = [
+  { key: "verdict",       label: "Scorecard",       infoId: "scorecard", better: "high", fmt: (b) => ({ str: b.verdict ? `${b.verdict.tier} (${b.verdict.score}/${b.verdict.max})` : "—", raw: b.verdict?.score ?? null }) },
+  { key: "pe",            label: "P/E (trailing)",  infoId: "pe",        better: "low",  fmt: (b) => ({ str: b.fundamentals?.trailingPE != null ? b.fundamentals.trailingPE.toFixed(2) : "—", raw: b.fundamentals?.trailingPE ?? null }) },
+  { key: "fwd_pe",        label: "Forward P/E",     infoId: "forwardPE", better: "low",  fmt: (b) => ({ str: b.fundamentals?.forwardPE != null ? b.fundamentals.forwardPE.toFixed(2) : "—", raw: b.fundamentals?.forwardPE ?? null }) },
+  { key: "roe",           label: "ROE",             infoId: "roe",       better: "high", fmt: (b) => ({ str: b.fundamentals?.returnOnEquity != null ? (b.fundamentals.returnOnEquity * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.returnOnEquity ?? null }) },
+  { key: "margin",        label: "Profit margin",   infoId: "margin",    better: "high", fmt: (b) => ({ str: b.fundamentals?.profitMargin != null ? (b.fundamentals.profitMargin * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.profitMargin ?? null }) },
+  { key: "div",           label: "Dividend yield",  infoId: "div",       better: "high", fmt: (b) => ({ str: b.fundamentals?.dividendYield != null && b.fundamentals.dividendYield > 0 ? (b.fundamentals.dividendYield * 100).toFixed(2) + "%" : "—", raw: b.fundamentals?.dividendYield ?? null }) },
+  { key: "payout",        label: "Payout ratio",    infoId: "payout",    better: "low",  fmt: (b) => ({ str: b.fundamentals?.payoutRatio != null ? (b.fundamentals.payoutRatio * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.payoutRatio ?? null }) },
+  { key: "rev_growth",    label: "Revenue growth",  infoId: "revGrowth", better: "high", fmt: (b) => ({ str: b.fundamentals?.revenueGrowth != null ? (b.fundamentals.revenueGrowth * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.revenueGrowth ?? null }) },
+  { key: "earn_growth",   label: "Earnings growth", infoId: "earnGrowth", better: "high", fmt: (b) => ({ str: b.fundamentals?.earningsGrowth != null ? (b.fundamentals.earningsGrowth * 100).toFixed(1) + "%" : "—", raw: b.fundamentals?.earningsGrowth ?? null }) },
+  { key: "upside",        label: "Analyst upside",  infoId: "upside",    better: "high", fmt: (b) => {
       if (b.fundamentals?.targetMean && b.fundamentals.currentPrice) {
         const u = ((b.fundamentals.targetMean - b.fundamentals.currentPrice) / b.fundamentals.currentPrice) * 100;
         return { str: `${u >= 0 ? "+" : ""}${u.toFixed(1)}%`, raw: u };
@@ -104,7 +105,8 @@ function CompareInner() {
           })}
         </div>
 
-        <div className="mt-6 overflow-x-auto rounded-lg border border-neutral-800">
+        {/* No overflow-x-auto here — it creates a vertical clipping context that hides hover tooltips. */}
+        <div className="mt-6 rounded-lg border border-neutral-800">
           <table className="w-full text-sm">
             <thead className="bg-neutral-900 text-neutral-400">
               <tr>
@@ -125,7 +127,7 @@ function CompareInner() {
                 }
                 return (
                   <tr key={m.key} className="border-t border-neutral-800">
-                    <td className="px-3 py-2 text-neutral-300">{m.label}</td>
+                    <td className="px-3 py-2 text-neutral-300 overflow-visible"><MetricLabel id={m.infoId} label={m.label} /></td>
                     <td className={`px-3 py-2 text-right ${winner === "a" ? "text-emerald-300 font-semibold" : ""}`}>{va.str}</td>
                     <td className={`px-3 py-2 text-right ${winner === "b" ? "text-emerald-300 font-semibold" : ""}`}>{vb.str}</td>
                     <td className="px-3 py-2 text-center text-xs text-neutral-400">
