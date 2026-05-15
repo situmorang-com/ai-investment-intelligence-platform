@@ -40,8 +40,9 @@ COPY --from=build --chown=app:app /app/public ./public
 USER app
 EXPOSE 3000
 
-# Lightweight HTTP healthcheck — Coolify will read this.
+# Lightweight HTTP healthcheck — hits /api/health, which makes no external calls,
+# so a Yahoo rate-limit can't flap the container.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:3000/ -o /dev/null || exit 1
+  CMD curl -fsS http://127.0.0.1:3000/api/health -o /dev/null || exit 1
 
 CMD ["node", "server.js"]
