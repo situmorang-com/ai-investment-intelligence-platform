@@ -4,13 +4,13 @@
 # (Node fetch is fingerprinted by Yahoo Finance's edge and 429s).
 
 # ───────────────────────── deps ─────────────────────────
-FROM node:22-alpine AS deps
+FROM node:22.24.0-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --ignore-scripts
 
 # ───────────────────────── build ─────────────────────────
-FROM node:22-alpine AS build
+FROM node:22.24.0-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
@@ -18,7 +18,7 @@ COPY . .
 RUN npm run build
 
 # ───────────────────────── runner ─────────────────────────
-FROM node:22-alpine AS runner
+FROM node:22.24.0-alpine AS runner
 WORKDIR /app
 
 # curl is REQUIRED by lib/yahoo.ts (HTTP/1.1 + edge rotation against Yahoo Finance).
